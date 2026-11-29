@@ -1,6 +1,27 @@
+<div align="center">
+
+<img src="assets/icon-on.png" width="140" alt="Mech Click mascot, a smiling keycap">
+
 # Mech Click
 
 Mechanical keyboard sounds for Windows and macOS, with a keycap mascot that lives in your dock or taskbar.
+
+**[Download the latest version](https://github.com/siddreddy07/mech-click/releases/latest)**
+
+</div>
+
+## Screenshots
+
+| Pick a switch | Shape the sound | Sound off |
+| :---: | :---: | :---: |
+| <img src="docs/switches.png" width="260" alt="Settings window with 13 switches grouped as linear, tactile and clicky"> | <img src="docs/sound.png" width="260" alt="Volume, pitch, tone and room echo sliders above the effect toggles"> | <img src="docs/sleeping.png" width="260" alt="Settings window with the keycap asleep while sound is off"> |
+
+## Meet the keycap
+
+| Awake | Typing | Asleep |
+| :---: | :---: | :---: |
+| <img src="assets/icon-on.png" width="96" alt="Smiling keycap"> | <img src="assets/icon-press.png" width="96" alt="Squishing keycap"> | <img src="assets/icon-off.png" width="96" alt="Sleeping keycap"> |
+| Sound is on | The Mac dock icon dips as you type | Sound is off |
 
 ## Install
 
