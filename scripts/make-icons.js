@@ -68,7 +68,7 @@ function sidebar(mood, line) {
 }
 
 // The strip at the top of the installer's progress page.
-const header = () => picture(150, 57, `<rect width="150" height="57" fill="#fff"/>${mascot('on', 96, 4, 49)}`);
+const header = () => picture(150, 57, `<rect width="150" height="57" fill="#fff4f7"/>${mascot('on', 96, 4, 49)}`);
 
 // The window of the Mac disk image: drag the M onto Applications.
 const diskImage = (scale) => picture(540, 380, `<rect width="540" height="380" fill="#fff4f7"/>

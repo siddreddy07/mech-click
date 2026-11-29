@@ -3,6 +3,12 @@
 
 !define MUI_ABORTWARNING
 
+; The icon's colours on every page: blush paper, plum text and a pink progress bar.
+!define MUI_BGCOLOR "FFF4F7"
+!define MUI_TEXTCOLOR "4A1630"
+!define MUI_INSTFILESPAGE_COLORS "FF4F81 FFF4F7"
+!define MUI_INSTFILESPAGE_PROGRESSBAR "colored"
+
 ; Always install for the current user, so no administrator rights are asked for.
 !macro customInstallMode
   StrCpy $isForceCurrentInstall "1"
