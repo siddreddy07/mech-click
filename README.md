@@ -6,7 +6,8 @@
 
 Mechanical keyboard sounds for Windows and macOS, with a little yellow M that lives in your dock or taskbar.
 
-**[Download the latest version](https://github.com/siddreddy07/mech-click/releases/latest)**
+**[Try the switches on the website](https://mech-click.vercel.app)**
+· [Download the latest version](https://github.com/siddreddy07/mech-click/releases/latest)
 · [☕ Buy me a coffee](https://buymeacoffee.com/siddharthreddy)
 
 </div>
@@ -15,7 +16,11 @@ Mechanical keyboard sounds for Windows and macOS, with a little yellow M that li
 
 | Pick a switch | Shape the sound | Settings |
 | :---: | :---: | :---: |
-| <img src="docs/switches.png" width="260" alt="Switches tab with 13 switches grouped as linear, tactile and clicky"> | <img src="docs/sound.png" width="260" alt="Sound tab with volume, pitch, tone and room echo sliders"> | <img src="docs/settings.png" width="260" alt="Settings tab with auto-quiet, start at login and about"> |
+| <img src="docs/switches.png" width="260" alt="Switches tab with 13 switches grouped as linear, tactile and clicky"> | <img src="docs/sound.png" width="260" alt="Sound tab with volume, pitch, tone and room echo sliders and five effects"> | <img src="docs/settings.png" width="260" alt="Settings tab with auto-quiet, start at login and about"> |
+
+| Updates | Release notes | Windows setup |
+| :---: | :---: | :---: |
+| <img src="docs/updates.png" width="260" alt="Updates tab showing the app is up to date, with a list of releases"> | <img src="docs/release-notes.png" width="260" alt="Release notes for a version, opened inside the app"> | <img src="docs/setup.png" width="260" alt="First page of the Windows setup with the yellow M"> |
 
 ## Meet the M
 
@@ -160,8 +165,8 @@ compiler included in Windows, or with Xcode's command line tools on a Mac.
 
 ## Website
 
-The site in [`website/`](website) lets people try the switches in a browser. Changes to it do not
-create a release.
+The site at [mech-click.vercel.app](https://mech-click.vercel.app), in [`website/`](website), lets people try
+the switches in a browser. Changes to it do not create a release.
 
 ## Support
 
