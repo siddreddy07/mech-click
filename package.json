@@ -4,13 +4,18 @@
   "version": "1.0.0",
   "description": "Cute mechanical keyboard sounds for Windows and macOS",
   "author": "Mech Click",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
   "main": "src/main.js",
   "scripts": {
+    "helper": "node scripts/build-helper.js",
+    "prestart": "npm run helper",
     "start": "electron .",
     "icons": "electron scripts/make-icons.js",
+    "pretest": "npm run helper",
     "test": "electron . --smoke",
+    "predist:win": "npm run helper",
+    "predist:mac": "npm run helper",
     "dist:win": "electron-builder --win --publish never",
     "dist:mac": "electron-builder --mac --publish never",
     "dist:mac-zip": "electron-builder --win --dir --publish never && python scripts/pack-mac.py"
@@ -41,11 +46,22 @@
           ]
         }
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "extraResources": [
+        {
+          "from": "native/bin/mech-audio.exe",
+          "to": "mech-audio.exe"
+        }
+      ]
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
+      "allowElevation": false,
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "include": "build/installer.nsh",
       "artifactName": "MechClick-Setup-${version}.${ext}"
     },
     "mac": {
@@ -61,7 +77,33 @@
       "icon": "build/icon.png",
       "category": "public.app-category.utilities",
       "identity": null,
-      "artifactName": "MechClick-${version}-${arch}.${ext}"
+      "artifactName": "MechClick-${version}-${arch}.${ext}",
+      "extraResources": [
+        {
+          "from": "native/bin/mech-audio",
+          "to": "mech-audio"
+        }
+      ]
+    },
+    "dmg": {
+      "background": "build/background.png",
+      "iconSize": 96,
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 190
+        },
+        {
+          "x": 400,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "publish": [
       {

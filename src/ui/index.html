@@ -7,24 +7,20 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="drag"></div>
+<div class="drag">Mech Click</div>
+
+<header class="hero">
+  <button id="power" class="cap" aria-label="Turn sound on or off">
+    <img id="face" src="../../assets/icon-on.png" alt="">
+  </button>
+  <div class="hero-text">
+    <p id="powerText" class="status" role="status">Awake and clicking</p>
+    <p class="now">Playing <b id="soundName"></b></p>
+    <p class="hint">Press the keycap, or <kbd id="hotkey"></kbd></p>
+  </div>
+</header>
+
 <main>
-  <header>
-    <button id="power" class="cap" aria-label="Turn sound on or off">
-      <img id="face" src="../../assets/icon-on.png" alt="">
-    </button>
-    <div>
-      <h1>Mech Click</h1>
-      <p id="powerText">Awake and clicking</p>
-      <p class="hint">Press the keycap, or <kbd id="hotkey"></kbd></p>
-    </div>
-  </header>
-
-  <section id="update" class="news" hidden>
-    <span id="updateText" role="status"></span>
-    <button id="updateNow" class="pill"></button>
-  </section>
-
   <section id="permission" class="card warn" hidden>
     <h2>One permission needed</h2>
     <p>macOS needs Accessibility access so Mech Click can hear your keys in other apps. Turn on Mech Click in the list; this card disappears by itself.</p>
@@ -36,44 +32,120 @@
     <p id="failureText"></p>
   </section>
 
-  <section class="card">
-    <h2>Switch</h2>
-    <div id="sounds"></div>
+  <div class="page" id="page-switches" role="tabpanel">
     <input id="try" type="text" placeholder="Type here to try it…" autocomplete="off" spellcheck="false">
-  </section>
+    <div id="sounds"></div>
+  </div>
 
-  <section class="card">
-    <h2>Sound</h2>
-    <label class="slider">Volume <output data-for="volume"></output>
-      <input type="range" data-key="volume" min="0" max="1" step="0.01"></label>
-    <label class="slider">Pitch <output data-for="pitch"></output>
-      <input type="range" data-key="pitch" min="-12" max="12" step="1"></label>
-    <label class="slider">Tone <output data-for="tone"></output>
-      <input type="range" data-key="tone" min="-1" max="1" step="0.05"></label>
-    <label class="slider">Room echo <output data-for="room"></output>
-      <input type="range" data-key="room" min="0" max="1" step="0.01"></label>
-    <button id="reset" class="link">Reset sound</button>
-  </section>
+  <div class="page" id="page-sound" role="tabpanel" hidden>
+    <section class="card tight">
+      <div class="card-head">
+        <h2>Shape the sound</h2>
+        <button id="reset" class="soft">Reset</button>
+      </div>
+      <label class="slider">Volume <output data-for="volume"></output>
+        <input type="range" data-key="volume" min="0" max="1" step="0.01"></label>
+      <label class="slider">Pitch <output data-for="pitch"></output>
+        <input type="range" data-key="pitch" min="-12" max="12" step="1"></label>
+      <label class="slider">Tone <output data-for="tone"></output>
+        <input type="range" data-key="tone" min="-1" max="1" step="0.05"></label>
+      <label class="slider">Room echo <output data-for="room"></output>
+        <input type="range" data-key="room" min="0" max="1" step="0.01"></label>
+    </section>
 
-  <section class="card">
-    <h2>Effects</h2>
-    <label class="row">Mouse clicks<small>Real mouse sound on every click</small><input type="checkbox" data-key="mouse"></label>
-    <label class="row">Spatial audio<small>Left keys play on the left</small><input type="checkbox" data-key="spatial"></label>
-    <label class="row">Key release<small>A second sound when a key comes up</small><input type="checkbox" data-key="keyUp"></label>
-    <label class="row">Humanise<small>Tiny natural changes between presses</small><input type="checkbox" data-key="humanize"></label>
-    <label class="row">Held-key repeat<small>Keep clicking while a key repeats</small><input type="checkbox" data-key="repeat"></label>
-  </section>
+    <section class="card tight">
+      <h2>Effects</h2>
+      <div class="toggles">
+        <label class="row">Mouse clicks<small>Sound on every click</small><input type="checkbox" data-key="mouse"></label>
+        <label class="row">Spatial audio<small>Left keys play left</small><input type="checkbox" data-key="spatial"></label>
+        <label class="row">Key release<small>Sound on key up</small><input type="checkbox" data-key="keyUp"></label>
+        <label class="row">Humanise<small>Natural variation</small><input type="checkbox" data-key="humanize"></label>
+        <label class="row">Held-key repeat<small>Keep clicking while a key is held down</small><input type="checkbox" data-key="repeat"></label>
+      </div>
+    </section>
+  </div>
 
-  <section class="card">
-    <h2>App</h2>
-    <label class="row">Start at login<small>Opens quietly in the background</small><input type="checkbox" data-key="launchAtLogin"></label>
-    <label class="row mac-only">Bouncy dock keycap<small>The dock icon dips as you type</small><input type="checkbox" data-key="dockBounce"></label>
-    <p class="private">Only the key's position is used to pick a sound. Nothing you type is saved or sent.<br>Switch recordings from kbsim by Thomas Lai (MIT).<br>Mouse recordings by Darklanlan (CC0).</p>
-    <p class="private">Version <span id="version"></span> · <span id="updateState"></span></p>
-    <button id="check" class="link">Check for updates</button>
-    <button id="quit" class="link">Quit Mech Click</button>
-  </section>
+  <div class="page" id="page-settings" role="tabpanel" hidden>
+    <section class="card tight">
+      <h2>Behaviour</h2>
+      <label class="row">Auto-quiet<small id="quietHelp">Turn key sounds off while another app plays sound, and back on when it stops</small><input type="checkbox" data-key="quietWhileMedia"></label>
+      <label class="row">Start at login<small>Opens quietly in the background</small><input type="checkbox" data-key="launchAtLogin"></label>
+    </section>
+
+    <section class="card tight">
+      <h2>About</h2>
+      <p class="note">Only a key's position is used to pick a sound. Nothing you type is saved or sent.</p>
+      <p class="note">Switch recordings from kbsim by Thomas Lai (MIT). Mouse recordings by Darklanlan (CC0).</p>
+      <div class="actions">
+        <button id="quit" class="soft">Quit Mech Click</button>
+        <button id="uninstall" class="soft danger mac-only">Uninstall…</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="page" id="page-updates" role="tabpanel" hidden>
+    <p id="welcome" class="banner" hidden></p>
+
+    <section class="card update">
+      <img id="updateFace" src="../../assets/icon-on.png" alt="">
+      <div role="status">
+        <h2 id="updateTitle"></h2>
+        <p id="updateText" class="note"></p>
+      </div>
+      <progress id="progress" max="100" hidden></progress>
+      <ol id="macSteps" class="steps" hidden>
+        <li>Open the file in your Downloads folder.</li>
+        <li>Quit Mech Click, then drag the new one onto Applications.</li>
+        <li>Follow the install steps on the download page if macOS blocks it.</li>
+      </ol>
+      <button id="check" class="pill wide"></button>
+    </section>
+
+    <section id="coffee" class="card coffee" hidden>
+      <div>
+        <h2>Enjoying the clicks?</h2>
+        <p id="supportText" class="note">Mech Click is free and open source.</p>
+      </div>
+      <button id="support">&#9749; Buy me a coffee</button>
+    </section>
+
+    <section class="card history">
+      <h2>What's new</h2>
+      <p id="notesState" class="note">Loading…</p>
+      <div id="notes"></div>
+      <button id="notesRetry" class="soft" hidden>Try again</button>
+    </section>
+  </div>
 </main>
+
+<dialog id="release" aria-labelledby="releaseTitle">
+  <div class="sheet" tabindex="-1" autofocus>
+    <header>
+      <div>
+        <h2 id="releaseTitle"></h2>
+        <p id="releaseDate" class="note"></p>
+      </div>
+      <button id="releaseClose" aria-label="Close">&#10005;</button>
+    </header>
+    <div id="releaseBody"></div>
+  </div>
+</dialog>
+
+<nav role="tablist">
+  <button role="tab" data-page="switches">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><path d="M12 8.5v7M8.5 12h7"/></svg>Switches
+  </button>
+  <button role="tab" data-page="sound">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l5 4V6l-5 4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>Sound
+  </button>
+  <button role="tab" data-page="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.6"/><circle cx="8" cy="16" r="2.6"/></svg>Settings
+  </button>
+  <button role="tab" data-page="updates">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 14.4 9l5.9.6-4.4 4 1.3 5.9L12 16.4l-5.2 3.1 1.3-5.9-4.4-4L9.6 9z"/></svg>Updates
+    <i id="dot" hidden></i>
+  </button>
+</nav>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>

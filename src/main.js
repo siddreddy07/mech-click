@@ -1,17 +1,22 @@
 'use strict';
 const {
   app, BrowserWindow, Tray, Menu, ipcMain, nativeImage,
-  globalShortcut, systemPreferences, shell,
+  globalShortcut, systemPreferences, shell, dialog, screen,
 } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { DEFAULTS, SOUNDS, sanitize } = require('./settings');
 const { describeKey } = require('./keys');
 const { createUpdater } = require('./updater');
+const { createAudioWatch } = require('./audio-watch');
+const { createChangelog } = require('./changelog');
 
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
 const SMOKE = process.argv.includes('--smoke');
+// The Buy me a coffee page. While this is empty the installed app hides the button,
+// and a copy run from source shows it as a preview that opens nothing.
+const SUPPORT_URL = 'https://buymeacoffee.com/siddharthreddy';
 const HOTKEY = isMac ? 'Control+Alt+Command+K' : 'Control+Alt+Shift+K';
 const HOTKEY_LABEL = isMac ? '⌃⌥⌘K' : 'Ctrl+Alt+Shift+K';
 
@@ -27,6 +32,7 @@ let quitting = false;
 let settings = { ...DEFAULTS };
 let status = { hook: 'starting', needsPermission: false, error: '' };
 let saveTimer = null;
+let updatedFrom = ''; // the version this copy replaced, until the app is restarted
 
 let updateShown = '';
 const updater = createUpdater(() => {
@@ -35,7 +41,32 @@ const updater = createUpdater(() => {
   if (updateShown === `${state} ${version}`) return;
   updateShown = `${state} ${version}`;
   refreshChrome();
+}, () => showWindow('updates'));
+
+const changelog = createChangelog();
+
+const helperName = isWin ? 'mech-audio.exe' : 'mech-audio';
+const audio = createAudioWatch({
+  helper: app.isPackaged
+    ? path.join(process.resourcesPath, helperName)
+    : path.join(__dirname, '..', 'native', 'bin', helperName),
+  // Windows reports the program that plays; on a Mac, everything inside the app bundle is ours.
+  ignore: isMac ? process.execPath.replace(/(\.app)\/.*$/, '$1/') : process.execPath,
+  onChange: () => {
+    broadcast();
+    refreshTooltip();
+  },
 });
+
+// True while the key sounds are held back because something else is playing.
+const quiet = () => settings.quietWhileMedia && audio.get().playing;
+
+// Listen for other apps only while the option is on.
+function watchAudio() {
+  if (SMOKE) return;
+  if (settings.enabled && settings.quietWhileMedia) audio.start();
+  else audio.stop();
+}
 
 const asset = (name) => path.join(__dirname, '..', 'assets', name);
 const image = (name) => nativeImage.createFromPath(asset(name));
@@ -69,9 +100,10 @@ function update(patch) {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveSettings, 300);
   if (before.launchAtLogin !== settings.launchAtLogin) applyLoginItem();
+  if (['enabled', 'quietWhileMedia'].some((k) => before[k] !== settings[k])) watchAudio();
   broadcast();
   // Menus only show these values, so skip rebuilding while a slider is dragged.
-  if (['enabled', 'mouse', 'sound', 'volume', 'pitch'].some((k) => before[k] !== settings[k])) refreshChrome();
+  if (['enabled', 'mouse', 'quietWhileMedia', 'sound', 'volume', 'pitch'].some((k) => before[k] !== settings[k])) refreshChrome();
 }
 
 const toggle = () => update({ enabled: !settings.enabled });
@@ -89,6 +121,10 @@ const snapshot = () => ({
   hotkey: HOTKEY_LABEL,
   version: app.getVersion(),
   update: updater.get(),
+  canUpdate: app.isPackaged,
+  support: SUPPORT_URL ? 'ready' : (app.isPackaged ? '' : 'preview'),
+  updatedFrom,
+  media: audio.get(),
 });
 
 function broadcast() {
@@ -115,17 +151,18 @@ function loadSamples(id) {
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 400,
-    height: 720,
+    width: 420,
+    height: Math.min(620, screen.getPrimaryDisplay().workAreaSize.height - 40),
+    useContentSize: true,
     show: false,
     resizable: false,
     maximizable: false,
     fullscreenable: false,
     title: 'Mech Click',
-    backgroundColor: '#efe9ff',
+    backgroundColor: '#f1ecff',
     icon: image('icon-on.png'),
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
-    ...(isMac ? {} : { titleBarOverlay: { color: '#efe9ff', symbolColor: '#3b2f63', height: 36 } }),
+    ...(isMac ? {} : { titleBarOverlay: { color: '#f1ecff', symbolColor: '#3b2f63', height: 36 } }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -149,8 +186,10 @@ function createWindow() {
   return win.loadFile(path.join(__dirname, 'ui', 'index.html'));
 }
 
-function showWindow() {
+// page: the tab to open, or nothing to keep the current one.
+function showWindow(page) {
   if (!win) return;
+  if (page) win.webContents.send('navigate', page);
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
@@ -172,6 +211,12 @@ function menuTemplate() {
       checked: settings.mouse,
       click: () => update({ mouse: !settings.mouse }),
     },
+    {
+      label: 'Quiet while videos or music play',
+      type: 'checkbox',
+      checked: settings.quietWhileMedia,
+      click: () => update({ quietWhileMedia: !settings.quietWhileMedia }),
+    },
     { type: 'separator' },
     {
       label: 'Switch',
@@ -185,7 +230,7 @@ function menuTemplate() {
     { label: 'Volume', submenu: steps('volume', [0.2, 0.4, 0.6, 0.8, 1], (v) => `${v * 100}%`) },
     { label: 'Pitch', submenu: steps('pitch', [-8, -4, 0, 4, 8], (v) => (v > 0 ? `+${v}` : `${v}`)) },
     { type: 'separator' },
-    { label: 'Open settings…', click: showWindow },
+    { label: 'Open settings…', click: () => showWindow() },
   ];
 }
 
@@ -195,16 +240,29 @@ function updateItem() {
   const label = {
     available: process.platform === 'darwin' ? `Get update ${version}…` : `Update to ${version}`,
     downloading: `Downloading update ${version}…`,
+    installing: `Installing update ${version}…`,
     checking: 'Checking for updates…',
   }[state] || 'Check for updates';
-  return { label, enabled: !['checking', 'downloading'].includes(state), click: () => updater.act() };
+  // The result appears on the Updates page, so open it.
+  const click = () => {
+    showWindow('updates');
+    updater.act();
+  };
+  return { label, enabled: !['checking', 'downloading', 'installing'].includes(state), click };
+}
+
+function refreshTooltip() {
+  if (!tray) return;
+  let text = settings.enabled ? 'on' : 'off';
+  if (settings.enabled && quiet()) text = 'quiet while other audio plays';
+  tray.setToolTip(`Mech Click: ${text}`);
 }
 
 function refreshChrome() {
   const state = settings.enabled ? 'on' : 'off';
   if (tray) {
     tray.setImage(image(`tray-${state}.png`));
-    tray.setToolTip(`Mech Click: ${settings.enabled ? 'on' : 'off'}`);
+    refreshTooltip();
     tray.setContextMenu(Menu.buildFromTemplate([
       ...menuTemplate(),
       updateItem(),
@@ -245,17 +303,6 @@ function handleArgs(argv) {
   showWindow();
 }
 
-// The dock keycap dips while you type.
-let squishTimer = null;
-function squishDock() {
-  if (!isMac || !app.dock || !settings.dockBounce || squishTimer) return;
-  app.dock.setIcon(image('icon-press.png'));
-  squishTimer = setTimeout(() => {
-    app.dock.setIcon(image(`icon-${settings.enabled ? 'on' : 'off'}.png`));
-    squishTimer = setTimeout(() => { squishTimer = null; }, 60);
-  }, 90);
-}
-
 /* ---------- global keyboard and mouse ---------- */
 
 // Keys currently held, so auto-repeat can be told apart from a new press.
@@ -272,17 +319,16 @@ function onKey(type, code) {
   if (type === 'down') {
     const repeat = held.has(code) && now - held.get(code) < HELD_EXPIRY_MS;
     held.set(code, now);
-    if (!settings.enabled || (repeat && !settings.repeat)) return;
-    squishDock();
+    if (!settings.enabled || quiet() || (repeat && !settings.repeat)) return;
   } else {
     held.delete(code);
-    if (!settings.enabled || !settings.keyUp) return;
+    if (!settings.enabled || quiet() || !settings.keyUp) return;
   }
   send({ type, ...describeKey(code) });
 }
 
 function onMouse(type, button) {
-  if (!settings.enabled || !settings.mouse) return;
+  if (!settings.enabled || quiet() || !settings.mouse) return;
   send({ device: 'mouse', type, button });
 }
 
@@ -310,6 +356,64 @@ function startHook() {
   broadcast();
 }
 
+/* ---------- after an update, and removal ---------- */
+
+// Notes whether this start follows an update.
+function noteVersion() {
+  const file = path.join(app.getPath('userData'), 'version.txt');
+  let before = '';
+  try {
+    before = fs.readFileSync(file, 'utf8').trim();
+  } catch { /* first start */ }
+  if (before === app.getVersion()) return;
+  // Versions before 1.0.3 kept no note, but the installer says when it updated.
+  if (before) updatedFrom = before;
+  else if (process.argv.includes('--updated')) updatedFrom = 'earlier';
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, app.getVersion());
+  } catch (err) {
+    console.error('Could not save the version:', err.message);
+  }
+}
+
+// macOS has no uninstaller, so the app removes itself. Windows has one in Settings.
+async function uninstall() {
+  if (!isMac || !app.isPackaged) return;
+  const { response, checkboxChecked } = await dialog.showMessageBox(win, {
+    type: 'question',
+    message: 'Uninstall Mech Click?',
+    detail: 'The app will be moved to the Bin and will no longer start at login.',
+    checkboxLabel: 'Also remove my settings',
+    buttons: ['Move to Bin', 'Keep Mech Click'],
+    defaultId: 1,
+    cancelId: 1,
+  });
+  if (response !== 0) return;
+  app.setLoginItemSettings({ openAtLogin: false });
+  try {
+    await shell.trashItem(process.execPath.replace(/(\.app)\/.*$/, '$1'));
+  } catch (err) {
+    applyLoginItem();
+    await dialog.showMessageBox(win, {
+      type: 'warning',
+      message: 'Mech Click could not move itself to the Bin',
+      detail: `Quit it, then drag it from Applications to the Bin.\n\n${err.message}`,
+    });
+    return;
+  }
+  await dialog.showMessageBox(win, {
+    message: 'Mech Click is in the Bin. Bye for now!',
+    detail: 'You can also remove it under Privacy & Security → Accessibility.',
+  });
+  if (checkboxChecked) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    await shell.trashItem(app.getPath('userData')).catch((err) => console.warn(err.message));
+  }
+  app.quit();
+}
+
 /* ---------- lifecycle ---------- */
 
 ipcMain.handle('state:get', () => snapshot());
@@ -323,6 +427,11 @@ ipcMain.on('permission:open', () => {
   shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility');
 });
 ipcMain.on('app:quit', () => app.quit());
+ipcMain.on('app:uninstall', () => uninstall());
+ipcMain.on('support:open', () => {
+  if (SUPPORT_URL) shell.openExternal(SUPPORT_URL);
+});
+ipcMain.handle('changelog:get', (_e, force) => changelog.get(force === true));
 ipcMain.on('update:act', () => updater.act());
 ipcMain.on('network:online', () => {
   if (app.isPackaged && !SMOKE) updater.daily();
@@ -335,6 +444,7 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     loadSettings();
+    if (!SMOKE) noteVersion();
     if (isMac) {
       Menu.setApplicationMenu(Menu.buildFromTemplate([
         { role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' },
@@ -343,7 +453,7 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
     await createWindow();
 
     tray = new Tray(image('tray-on.png'));
-    if (!isMac) tray.on('click', showWindow);
+    if (!isMac) tray.on('click', () => showWindow());
     refreshChrome();
     setJumpList();
     applyLoginItem();
@@ -354,19 +464,22 @@ if (!SMOKE && !app.requestSingleInstanceLock()) {
       console.warn('Shortcut already in use:', HOTKEY);
     }
     startHook();
+    watchAudio();
     updater.start();
 
     const openedAtLogin = process.argv.includes('--hidden')
       || (isMac && app.getLoginItemSettings().wasOpenedAtLogin);
-    if (!openedAtLogin || status.needsPermission) showWindow();
+    if (updatedFrom) showWindow('updates');
+    else if (!openedAtLogin || status.needsPermission) showWindow();
   });
 
-  app.on('activate', showWindow); // dock icon click
+  app.on('activate', () => showWindow()); // dock icon click
   app.on('window-all-closed', () => {});
   app.on('before-quit', () => { quitting = true; });
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
     if (saveTimer) saveSettings();
     if (hook) hook.stop();
+    audio.stop();
   });
 }

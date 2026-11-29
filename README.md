@@ -7,21 +7,22 @@
 Mechanical keyboard sounds for Windows and macOS, with a keycap mascot that lives in your dock or taskbar.
 
 **[Download the latest version](https://github.com/siddreddy07/mech-click/releases/latest)**
+· [☕ Buy me a coffee](https://buymeacoffee.com/siddharthreddy)
 
 </div>
 
 ## Screenshots
 
-| Pick a switch | Shape the sound | Sound off |
+| Pick a switch | Shape the sound | Settings |
 | :---: | :---: | :---: |
-| <img src="docs/switches.png" width="260" alt="Settings window with 13 switches grouped as linear, tactile and clicky"> | <img src="docs/sound.png" width="260" alt="Volume, pitch, tone and room echo sliders above the effect toggles"> | <img src="docs/sleeping.png" width="260" alt="Settings window with the keycap asleep while sound is off"> |
+| <img src="docs/switches.png" width="260" alt="Switches tab with 13 switches grouped as linear, tactile and clicky"> | <img src="docs/sound.png" width="260" alt="Sound tab with volume, pitch, tone and room echo sliders"> | <img src="docs/settings.png" width="260" alt="Settings tab with auto-quiet, start at login and about"> |
 
 ## Meet the keycap
 
-| Awake | Typing | Asleep |
-| :---: | :---: | :---: |
-| <img src="assets/icon-on.png" width="96" alt="Smiling keycap"> | <img src="assets/icon-press.png" width="96" alt="Squishing keycap"> | <img src="assets/icon-off.png" width="96" alt="Sleeping keycap"> |
-| Sound is on | The Mac dock icon dips as you type | Sound is off |
+| Awake | Asleep |
+| :---: | :---: |
+| <img src="assets/icon-on.png" width="96" alt="Smiling keycap"> | <img src="assets/icon-off.png" width="96" alt="Sleeping keycap"> |
+| Sound is on | Sound is off |
 
 ## Install
 
@@ -29,7 +30,9 @@ Download the newest version from [Releases](https://github.com/siddreddy07/mech-
 
 ### Windows 10 / 11
 
-Run `MechClick-Setup-<version>.exe`. No administrator rights are needed.
+Run `MechClick-Setup-<version>.exe` and follow the short setup. No administrator rights are needed.
+
+To remove it, use **Settings → Apps → Installed apps**. The uninstaller asks whether to remove your settings too.
 
 The app is not code-signed. If SmartScreen appears, choose **More info → Run anyway**.
 Smart App Control on Windows 11 may block unsigned apps entirely.
@@ -44,6 +47,8 @@ Smart App Control on Windows 11 may block unsigned apps entirely.
    ```
 3. Allow Mech Click under **Privacy & Security → Accessibility**. It needs this to hear keys in other apps.
    After installing a new version, remove the old entry from that list and add it again.
+
+To remove it, open the **Settings** tab and choose **Uninstall…**.
 
 ## Use
 
@@ -61,8 +66,22 @@ Sounds: recordings of 13 real switches, with their own sounds for Space, Enter, 
 | --- | --- | --- |
 | NK Cream, Black Ink, Red Ink, Tealios, Alpaca, MX Black | Holy Panda, Topre, MX Brown | MX Blue, Box Navy, Buckling Spring, Blue Alps |
 
-Settings: volume, pitch, tone, room echo, spatial audio, key release, humanise,
-held-key repeat, mouse clicks (off by default) and start at login.
+The window has four tabs: **Switches**, **Sound** (volume, pitch, tone, room echo and effects,
+including mouse clicks, off by default), **Settings** and **Updates**.
+
+### Auto-quiet
+
+Turn on **Auto-quiet** in the Settings tab (or the tray menu) and the key sounds stop while another
+app plays sound, such as a video, music or a call, then come back a few seconds after it ends.
+It is off by default. Short chimes and system sounds are ignored.
+
+| System | How it knows |
+| --- | --- |
+| Windows | Another app is audibly playing on any speaker or headset. |
+| macOS 14.2 or newer | Another app has audio output open, which can last a little after a video is paused. |
+| Older macOS | Not available. |
+
+It only learns whether something is playing; no audio is captured.
 
 Closing the window keeps the app running. Use **Quit** in the tray menu to stop it.
 
@@ -72,15 +91,18 @@ The keycap is awake when sound is on and asleep when it is off.
 
 | System | What happens |
 | --- | --- |
-| Windows | A small **Update** notice appears. Nothing downloads until you choose it; then it downloads, installs and reopens. |
-| macOS | A small notice appears. **Download** opens the newest release page; install it as above. |
+| Windows | **Update now** downloads, shows the installer's progress and reopens the app. |
+| macOS | **Download update** fetches the disk image for your Mac; install it as above. |
+
+The **Updates** tab shows the check button, the result and the progress in one place, with a dot on the
+tab when a newer version exists. **What's new** lists recent releases; choose one to read its notes.
 
 Choosing to update looks up the newest release at that moment, so a version that was shown earlier
 and has since been replaced is never installed. Nothing is installed when you quit.
 
 The app checks once a day, when there is a network connection: at start, when the connection returns,
 when the computer wakes or is unlocked, or just after midnight if it stays on. After one successful
-check it waits until the next day. **Check for updates** is in the tray menu and settings.
+check it waits until the next day. **Check for updates** is in the Updates tab and the tray menu.
 
 ### Releasing a change
 
@@ -93,6 +115,10 @@ git push
 GitHub builds both apps and publishes them as a release, which takes several minutes.
 The last part of the version number increases by itself; edit `version` in `package.json`
 to raise the first two. Changes to `.md` files alone do not create a release.
+
+The commit titles since the previous release, plus any `- ` lines in their descriptions, become
+its notes. People read them inside the app, so write them for users. Commits marked `[skip ci]`
+are left out.
 
 ### Withdrawing a flawed release
 
@@ -107,10 +133,23 @@ npm start          # run from source
 npm test           # decode every recording, check the window and keyboard hook
 npm run dist:win   # Windows installer in dist/ (run on Windows)
 npm run dist:mac   # Mac .dmg files in dist/ (must run on a Mac)
-npm run dist:mac-zip  # unsigned Mac .zip apps in dist/ (works on Windows, needs Python)
+npm run dist:mac-zip  # unsigned Mac .zip apps in dist/ (works on Windows, needs Python; no auto-quiet)
 ```
 
-If `npm run icons` is run again, the icons are redrawn from `scripts/make-icons.js`.
+Auto-quiet uses a small helper in `native/`, built automatically by these commands with the C#
+compiler included in Windows, or with Xcode's command line tools on a Mac.
+
+`npm run icons` redraws the icons and installer pictures from `scripts/make-icons.js`.
+
+## Support
+
+Mech Click is free and open source. If you enjoy the clicks, you can
+[buy me a coffee](https://buymeacoffee.com/siddharthreddy). The same button is in the app's Updates tab.
+
+## License
+
+[MIT](LICENSE) © 2026 N Siddharth Reddy. You are free to use, change and share the code, keeping
+the copyright and license notice. The sound recordings keep their own licenses, listed below.
 
 ## Sound credits
 

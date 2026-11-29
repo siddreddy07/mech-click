@@ -9,6 +9,10 @@ contextBridge.exposeInMainWorld('mech', {
   onInput: (fn) => ipcRenderer.on('input', (_e, i) => fn(i)),
   openPermission: () => ipcRenderer.send('permission:open'),
   update: () => ipcRenderer.send('update:act'),
+  changelog: (force) => ipcRenderer.invoke('changelog:get', force),
+  onNavigate: (fn) => ipcRenderer.on('navigate', (_e, page) => fn(page)),
+  uninstall: () => ipcRenderer.send('app:uninstall'),
+  support: () => ipcRenderer.send('support:open'),
   online: () => ipcRenderer.send('network:online'),
   quit: () => ipcRenderer.send('app:quit'),
 });

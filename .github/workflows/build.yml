@@ -64,11 +64,20 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all commits and tags, for the release notes
       - uses: actions/download-artifact@v4
         with:
           path: out
           merge-multiple: true
-      - run: gh release create "v$VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Mech Click $VERSION" --generate-notes --latest
+      # The notes are the commit titles since the previous release, plus any "- " lines
+      # in their descriptions. The app shows them.
+      - run: |
+          previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
+          git log --no-merges --pretty='- %s%n%b' ${previous:+"$previous..HEAD"} | grep '^- ' | grep -v '\[skip ci\]' > notes.md || true
+          [ -s notes.md ] || echo '- Small fixes and a fresh build' > notes.md
+          gh release create "v$VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Mech Click $VERSION" --notes-file notes.md --latest
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}

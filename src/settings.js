@@ -29,7 +29,7 @@ const DEFAULTS = {
   keyUp: true,
   repeat: false,
   mouse: false,
-  dockBounce: true,
+  quietWhileMedia: false, // stay silent while other apps play sound
   launchAtLogin: false,
 };
 

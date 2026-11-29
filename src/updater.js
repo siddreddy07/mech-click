@@ -20,6 +20,14 @@ function compare(a, b) {
   return 0;
 }
 
+// The disk image for this Mac, or '' when the release has none.
+function macDownload(release) {
+  const arch = process.arch === 'arm64' || app.runningUnderARM64Translation ? 'arm64' : 'x64';
+  const asset = (release.assets || []).find((a) => String(a.name).endsWith(`-${arch}.dmg`));
+  const url = String((asset && asset.browser_download_url) || '');
+  return url.startsWith(`https://github.com/${REPO}/`) ? url : '';
+}
+
 const day = (date = new Date()) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 
 // Milliseconds until just after the next local midnight.
@@ -27,12 +35,14 @@ function untilTomorrow(now = new Date()) {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5) - now;
 }
 
-// state: idle | checking | current | available | downloading | error
+// state: idle | checking | current | available | downloading | installing | error
 // version: the newest release found. failed: the last attempt did not work.
-function createUpdater(onChange) {
-  let info = { state: 'idle', version: '', percent: 0, failed: false };
+// opened: the Mac download was opened in the browser.
+function createUpdater(onChange, onOpen) {
+  let info = { state: 'idle', version: '', percent: 0, failed: false, opened: false };
   let windows = null;
   let latest = ''; // newer version found by the most recent successful check
+  let download = ''; // the Mac disk image for that version
   let announced = '';
   let busy = false;
 
@@ -56,7 +66,7 @@ function createUpdater(onChange) {
   }
 
   function set(state, extra = {}) {
-    info = { state, version: latest, percent: 0, failed: false, ...extra };
+    info = { state, version: latest, percent: 0, failed: false, opened: false, ...extra };
     onChange();
   }
 
@@ -71,7 +81,7 @@ function createUpdater(onChange) {
       body: `Version ${latest} is ready when you are. Click to see it.`,
       silent: true,
     });
-    note.on('click', () => app.emit('activate')); // opens the window; installs nothing
+    note.on('click', onOpen); // opens the window; installs nothing
     note.show();
   }
 
@@ -96,7 +106,12 @@ function createUpdater(onChange) {
       });
       // 404 means there is no release.
       if (!response.ok && response.status !== 404) throw new Error(`GitHub answered ${response.status}`);
-      if (response.ok) found = String((await response.json()).tag_name || '').replace(/^v/, '');
+      download = '';
+      if (response.ok) {
+        const release = await response.json();
+        found = String(release.tag_name || '').replace(/^v/, '');
+        download = macDownload(release);
+      }
     }
     return found && compare(found, app.getVersion()) > 0 ? found : '';
   }
@@ -133,12 +148,16 @@ function createUpdater(onChange) {
     await refresh();
     if (!latest) return; // the release was withdrawn
     if (!windows) {
-      await shell.openExternal(`https://github.com/${REPO}/releases/latest`);
+      await shell.openExternal(download || `https://github.com/${REPO}/releases/latest`);
+      set('available', { opened: true });
       return;
     }
     set('downloading');
     await windows.downloadUpdate();
-    windows.quitAndInstall(true, true);
+    set('installing');
+    // Leave the message on screen for a moment, then show the installer's progress.
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    windows.quitAndInstall(false, true);
   });
 
   // The automatic check: at most one successful check per day.

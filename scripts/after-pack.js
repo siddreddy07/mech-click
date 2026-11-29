@@ -7,5 +7,8 @@ const path = require('path');
 module.exports = async (context) => {
   if (context.electronPlatformName !== 'darwin') return;
   const appPath = path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
-  execFileSync('codesign', ['--force', '--deep', '--sign', '-', appPath], { stdio: 'inherit' });
+  const sign = (...args) => execFileSync('codesign', ['--force', '--sign', '-', ...args], { stdio: 'inherit' });
+  // --deep does not reach programs in Resources, so sign the audio helper first.
+  sign(path.join(appPath, 'Contents', 'Resources', 'mech-audio'));
+  sign('--deep', appPath);
 };
