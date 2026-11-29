@@ -28,8 +28,12 @@ let settings = { ...DEFAULTS };
 let status = { hook: 'starting', needsPermission: false, error: '' };
 let saveTimer = null;
 
+let updateShown = '';
 const updater = createUpdater(() => {
   broadcast();
+  const { state, version } = updater.get();
+  if (updateShown === `${state} ${version}`) return;
+  updateShown = `${state} ${version}`;
   refreshChrome();
 });
 
@@ -189,8 +193,7 @@ function menuTemplate() {
 function updateItem() {
   const { state, version } = updater.get();
   const label = {
-    ready: `Restart to update to ${version}`,
-    available: `Download update ${version}…`,
+    available: process.platform === 'darwin' ? `Get update ${version}…` : `Update to ${version}`,
     downloading: `Downloading update ${version}…`,
     checking: 'Checking for updates…',
   }[state] || 'Check for updates';

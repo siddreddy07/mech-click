@@ -60,28 +60,28 @@
   }
 
   function renderUpdate() {
-    const { state: kind, version } = state.update;
-    const card = {
-      ready: [`Version ${version} is downloaded.`, 'Restart and update'],
-      available: [`Version ${version} is available.`, 'Download'],
-      downloading: [`Downloading version ${version}…`, ''],
-    }[kind];
-    $('#update').hidden = !card;
-    if (card) {
-      $('#updateText').textContent = card[0];
-      $('#updateNow').textContent = card[1];
-      $('#updateNow').hidden = !card[1];
+    const { state: kind, version, percent, failed } = state.update;
+    const mac = state.platform === 'darwin';
+    // A small notice, shown only while there is a newer version.
+    $('#update').hidden = !version;
+    if (version) {
+      let text = `Update ${version} available`;
+      if (kind === 'downloading') text = `Downloading ${version}… ${percent}%`;
+      else if (kind === 'checking') text = 'Checking for the newest version…';
+      else if (failed) text = `Couldn't update. ${version} is still available`;
+      $('#updateText').textContent = text;
+      $('#updateNow').textContent = mac ? 'Download' : 'Update';
+      $('#updateNow').hidden = kind !== 'available';
     }
     $('#version').textContent = state.version;
     $('#updateState').textContent = {
       checking: 'checking for updates…',
       current: 'up to date',
-      downloading: 'downloading an update',
-      ready: 'update ready',
       available: 'update available',
+      downloading: 'downloading an update',
       error: 'could not check for updates',
     }[kind] || 'checked once a day';
-    $('#check').hidden = Boolean(card) || kind === 'checking';
+    $('#check').hidden = Boolean(version) || kind === 'checking';
   }
 
   function render(next) {

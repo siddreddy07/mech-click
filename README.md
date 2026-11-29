@@ -51,8 +51,11 @@ The keycap is awake when sound is on and asleep when it is off.
 
 | System | What happens |
 | --- | --- |
-| Windows | The new version downloads in the background. Choose **Restart and update**, or it installs when you quit. |
-| macOS | The app says a new version is available and opens the download page. Install it as above. |
+| Windows | A small **Update** notice appears. Nothing downloads until you choose it; then it downloads, installs and reopens. |
+| macOS | A small notice appears. **Download** opens the newest release page; install it as above. |
+
+Choosing to update looks up the newest release at that moment, so a version that was shown earlier
+and has since been replaced is never installed. Nothing is installed when you quit.
 
 The app checks once a day, when there is a network connection: at start, when the connection returns,
 when the computer wakes or is unlocked, or just after midnight if it stays on. After one successful
@@ -69,6 +72,11 @@ git push
 GitHub builds both apps and publishes them as a release, which takes several minutes.
 The last part of the version number increases by itself; edit `version` in `package.json`
 to raise the first two. Changes to `.md` files alone do not create a release.
+
+### Withdrawing a flawed release
+
+On GitHub, open the release, choose **Edit**, tick **Set as a pre-release** and save (or delete it).
+Apps stop offering it. Copies that already installed it are not downgraded, so push a fix as well.
 
 ## Build
 

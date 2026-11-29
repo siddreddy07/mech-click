@@ -37,8 +37,9 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 
 .card { background: var(--card); border-radius: 20px; padding: 14px; margin-bottom: 12px; box-shadow: 0 3px 0 #ded4fb; }
 .warn { background: #fff4c7; box-shadow: 0 3px 0 #ecd98a; }
-.warn p, .news p { margin: 0 0 10px; }
-.news { background: #ffe0ec; box-shadow: 0 3px 0 #efb7cc; }
+.warn p { margin: 0 0 10px; }
+.news { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #ffe0ec; border-radius: 14px; padding: 6px 6px 6px 12px; margin-bottom: 12px; font-size: 12px; font-weight: 600; }
+.news .pill { font-size: 12px; padding: 4px 12px; }
 .link + .link { margin-left: 14px; }
 
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

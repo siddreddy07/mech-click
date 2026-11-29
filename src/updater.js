@@ -1,7 +1,9 @@
 'use strict';
 // Updates come from the GitHub releases of this repository, checked once a day.
-// Windows downloads and installs them itself. macOS only allows that for apps
-// signed with an Apple certificate, so there the app links to the new download.
+// Nothing is downloaded or installed until the user asks for it, and asking always
+// looks up the newest release again, so an older one that was shown earlier is
+// never installed. Windows installs by itself; macOS only allows that for apps
+// signed with an Apple certificate, so there the app opens the download page.
 const { app, net, shell, powerMonitor, Notification } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -25,11 +27,14 @@ function untilTomorrow(now = new Date()) {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5) - now;
 }
 
-// state: idle | checking | current | downloading | ready | available | error
+// state: idle | checking | current | available | downloading | error
+// version: the newest release found. failed: the last attempt did not work.
 function createUpdater(onChange) {
-  let info = { state: 'idle', version: '' };
+  let info = { state: 'idle', version: '', percent: 0, failed: false };
   let windows = null;
+  let latest = ''; // newer version found by the most recent successful check
   let announced = '';
+  let busy = false;
 
   // Remembers today's successful check, so a restart does not check again.
   const recordFile = () => path.join(app.getPath('userData'), 'update-check.json');
@@ -42,81 +47,103 @@ function createUpdater(onChange) {
     }
   }
 
-  function saveRecord(available = '') {
+  function saveRecord() {
     try {
-      fs.writeFileSync(recordFile(), JSON.stringify({ date: day(), available }));
+      fs.writeFileSync(recordFile(), JSON.stringify({ date: day(), available: latest }));
     } catch (err) {
       console.error('Could not save the update check:', err.message);
     }
   }
 
-  const set = (state, version = '') => {
-    info = { state, version };
+  function set(state, extra = {}) {
+    info = { state, version: latest, percent: 0, failed: false, ...extra };
     onChange();
-  };
+  }
 
-  function announce(version, body) {
-    if (announced === version || !Notification.isSupported()) return;
-    announced = version;
-    const note = new Notification({ title: `Mech Click ${version} is available`, body });
-    note.on('click', () => act());
+  // After a failure, keep offering the update that is already known.
+  const fail = () => set(latest ? 'available' : 'error', { failed: true });
+
+  function announce() {
+    if (announced === latest || !Notification.isSupported()) return;
+    announced = latest;
+    const note = new Notification({
+      title: 'Mech Click update available',
+      body: `Version ${latest} is ready when you are. Click to see it.`,
+      silent: true,
+    });
+    note.on('click', () => app.emit('activate')); // opens the window; installs nothing
     note.show();
   }
 
   function setupWindows() {
     ({ autoUpdater: windows } = require('electron-updater'));
-    windows.autoDownload = true;
-    windows.autoInstallOnAppQuit = true;
-    windows.on('checking-for-update', () => set('checking'));
-    windows.on('update-not-available', () => {
-      saveRecord();
-      set('current');
-    });
-    windows.on('update-available', (u) => set('downloading', u.version));
-    windows.on('update-downloaded', (u) => {
-      saveRecord();
-      set('ready', u.version);
-      announce(u.version, 'Click to restart and install it now, or it installs when you quit.');
-    });
-    windows.on('error', (err) => {
-      console.error('Update failed:', err.message);
-      set('error');
-    });
+    windows.autoDownload = false;
+    windows.autoInstallOnAppQuit = false;
+    windows.on('download-progress', (p) => set('downloading', { percent: Math.round(p.percent) }));
+    // Failures also reject the call that caused them, which is handled there.
+    windows.on('error', (err) => console.error('Update failed:', err.message));
   }
 
-  async function checkMac() {
+  // Asks for the newest release. Returns '' when this copy is already up to date.
+  async function findNewer() {
+    let found = '';
+    if (windows) {
+      const result = await windows.checkForUpdates();
+      found = (result && result.updateInfo && result.updateInfo.version) || '';
+    } else {
+      const response = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      // 404 means there is no release.
+      if (!response.ok && response.status !== 404) throw new Error(`GitHub answered ${response.status}`);
+      if (response.ok) found = String((await response.json()).tag_name || '').replace(/^v/, '');
+    }
+    return found && compare(found, app.getVersion()) > 0 ? found : '';
+  }
+
+  // Looks the release up and updates what is shown. Never downloads.
+  async function refresh() {
     set('checking');
-    const response = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-      headers: { Accept: 'application/vnd.github+json' },
-    });
-    // 404 means nothing has been released yet.
-    if (!response.ok && response.status !== 404) throw new Error(`GitHub answered ${response.status}`);
-    const latest = response.ok ? String((await response.json()).tag_name || '').replace(/^v/, '') : '';
-    if (!latest || compare(latest, app.getVersion()) <= 0) {
-      saveRecord();
-      return set('current');
-    }
-    saveRecord(latest);
-    set('available', latest);
-    announce(latest, 'Click to open the download page.');
+    latest = await findNewer();
+    saveRecord();
+    set(latest ? 'available' : 'current');
   }
 
-  // A failed check is not recorded, so it is tried again when the network returns.
-  async function check() {
-    if (!app.isPackaged || !net.isOnline()) return;
-    if (['checking', 'downloading', 'ready'].includes(info.state)) return;
+  // Runs one job at a time. A failed check is not recorded, so it is tried again.
+  async function run(job) {
+    if (!app.isPackaged || busy) return;
+    busy = true;
     try {
-      if (windows) await windows.checkForUpdates();
-      else if (process.platform === 'darwin') await checkMac();
+      await job();
     } catch (err) {
-      console.error('Update check failed:', err.message);
-      set('error');
+      console.error('Update failed:', err.message);
+      fail();
+    } finally {
+      busy = false;
     }
   }
+
+  const check = () => run(async () => {
+    await refresh();
+    if (latest) announce();
+  });
+
+  // The user asked for the update: fetch whatever is newest right now.
+  const install = () => run(async () => {
+    await refresh();
+    if (!latest) return; // the release was withdrawn
+    if (!windows) {
+      await shell.openExternal(`https://github.com/${REPO}/releases/latest`);
+      return;
+    }
+    set('downloading');
+    await windows.downloadUpdate();
+    windows.quitAndInstall(true, true);
+  });
 
   // The automatic check: at most one successful check per day.
   function daily() {
-    if (readRecord().date !== day()) check();
+    if (net.isOnline() && readRecord().date !== day()) check();
   }
 
   // For a computer that stays on overnight.
@@ -127,19 +154,18 @@ function createUpdater(onChange) {
     }, untilTomorrow());
   }
 
-  // What the update button does in the current state.
-  function act() {
-    if (info.state === 'ready') windows.quitAndInstall(true, true);
-    else if (info.state === 'available') shell.openExternal(`https://github.com/${REPO}/releases/latest`);
-    else check();
-  }
+  // What the update button does.
+  const act = () => (latest ? install() : check());
 
   function start() {
     if (!app.isPackaged) return;
     if (process.platform === 'win32') setupWindows();
-    // Keep showing an update found earlier today (macOS, where the user installs it).
+    // Keep showing an update that was found earlier and not installed.
     const { available } = readRecord();
-    if (!windows && available && compare(available, app.getVersion()) > 0) set('available', available);
+    if (available && compare(available, app.getVersion()) > 0) {
+      latest = available;
+      set('available');
+    }
     powerMonitor.on('resume', daily);
     powerMonitor.on('unlock-screen', daily);
     atMidnight();
