@@ -3,6 +3,7 @@ const {
   app, BrowserWindow, Tray, Menu, ipcMain, nativeImage,
   globalShortcut, systemPreferences, shell, dialog, screen,
 } = require('electron');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { DEFAULTS, SOUNDS, sanitize } = require('./settings');
@@ -159,10 +160,10 @@ function createWindow() {
     maximizable: false,
     fullscreenable: false,
     title: 'Mech Click',
-    backgroundColor: '#f1ecff',
+    backgroundColor: '#fff4f7',
     icon: image('icon-on.png'),
     titleBarStyle: isMac ? 'hiddenInset' : 'hidden',
-    ...(isMac ? {} : { titleBarOverlay: { color: '#f1ecff', symbolColor: '#3b2f63', height: 36 } }),
+    ...(isMac ? {} : { titleBarOverlay: { color: '#fff4f7', symbolColor: '#4a1630', height: 36 } }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -423,6 +424,15 @@ ipcMain.on('state:set', (_e, patch) => {
 });
 ipcMain.on('permission:open', () => {
   if (!isMac) return;
+  // After an update, macOS can keep a stale entry that looks allowed but is not. Clear it, so
+  // the switch the user is about to turn on belongs to this version.
+  if (updatedFrom && !systemPreferences.isTrustedAccessibilityClient(false)) {
+    try {
+      execFileSync('/usr/bin/tccutil', ['reset', 'Accessibility', 'app.mechclick.desktop'], { timeout: 3000 });
+    } catch (err) {
+      console.warn('Could not clear the old permission:', err.message);
+    }
+  }
   systemPreferences.isTrustedAccessibilityClient(true);
   shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility');
 });

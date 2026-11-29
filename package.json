@@ -2,7 +2,7 @@
   "name": "mech-click",
   "productName": "Mech Click",
   "version": "1.0.0",
-  "description": "Cute mechanical keyboard sounds for Windows and macOS",
+  "description": "Mechanical keyboard sounds for Windows and macOS",
   "author": "Mech Click",
   "license": "MIT",
   "private": true,
@@ -82,6 +82,10 @@
         {
           "from": "native/bin/mech-audio",
           "to": "mech-audio"
+        },
+        {
+          "from": "install.sh",
+          "to": "install.sh"
         }
       ]
     },

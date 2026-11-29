@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="assets/icon-on.png" width="140" alt="Mech Click mascot, a smiling keycap">
+<img src="assets/icon-on.png" width="140" alt="Mech Click icon, a yellow letter M with a face">
 
 # Mech Click
 
-Mechanical keyboard sounds for Windows and macOS, with a keycap mascot that lives in your dock or taskbar.
+Mechanical keyboard sounds for Windows and macOS, with a little yellow M that lives in your dock or taskbar.
 
 **[Download the latest version](https://github.com/siddreddy07/mech-click/releases/latest)**
 · [☕ Buy me a coffee](https://buymeacoffee.com/siddharthreddy)
@@ -17,11 +17,11 @@ Mechanical keyboard sounds for Windows and macOS, with a keycap mascot that live
 | :---: | :---: | :---: |
 | <img src="docs/switches.png" width="260" alt="Switches tab with 13 switches grouped as linear, tactile and clicky"> | <img src="docs/sound.png" width="260" alt="Sound tab with volume, pitch, tone and room echo sliders"> | <img src="docs/settings.png" width="260" alt="Settings tab with auto-quiet, start at login and about"> |
 
-## Meet the keycap
+## Meet the M
 
 | Awake | Asleep |
 | :---: | :---: |
-| <img src="assets/icon-on.png" width="96" alt="Smiling keycap"> | <img src="assets/icon-off.png" width="96" alt="Sleeping keycap"> |
+| <img src="assets/icon-on.png" width="96" alt="The M, awake"> | <img src="assets/icon-off.png" width="96" alt="The M, asleep"> |
 | Sound is on | Sound is off |
 
 ## Install
@@ -39,14 +39,31 @@ Smart App Control on Windows 11 may block unsigned apps entirely.
 
 ### macOS
 
+Open **Terminal**, paste this line and press Return:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/siddreddy07/mech-click/main/install.sh | bash
+```
+
+It downloads the newest release for your Mac, checks it, puts it in Applications and opens it.
+Then allow Mech Click under **Privacy & Security → Accessibility**. It needs this to hear keys in other apps.
+
+Why Terminal? Mech Click is not notarised by Apple, which needs a paid developer account, so macOS
+blocks copies downloaded in a browser. The command skips that check: you are trusting this project
+instead of Apple. You can read [`install.sh`](install.sh) before running it.
+
+<details>
+<summary>Or install from the disk image</summary>
+
 1. Open `MechClick-<version>-arm64.dmg` (Apple silicon) or `…-x64.dmg` (Intel) and drag Mech Click to Applications.
-2. The app is not signed, so run this once in Terminal, then open the app:
+2. Open it once. macOS says it cannot verify the app; choose **Done**.
+3. Open **System Settings → Privacy & Security**, scroll to Security and choose **Open Anyway**.
+4. If macOS says the app is **damaged** instead, run this in Terminal and open it again:
 
    ```sh
-   xattr -cr "/Applications/Mech Click.app" && codesign --force --deep --sign - "/Applications/Mech Click.app"
+   xattr -dr com.apple.quarantine "/Applications/Mech Click.app"
    ```
-3. Allow Mech Click under **Privacy & Security → Accessibility**. It needs this to hear keys in other apps.
-   After installing a new version, remove the old entry from that list and add it again.
+</details>
 
 To remove it, open the **Settings** tab and choose **Uninstall…**.
 
@@ -85,14 +102,14 @@ It only learns whether something is playing; no audio is captured.
 
 Closing the window keeps the app running. Use **Quit** in the tray menu to stop it.
 
-The keycap is awake when sound is on and asleep when it is off.
+The M is awake when sound is on and asleep when it is off.
 
 ## Updates
 
 | System | What happens |
 | --- | --- |
 | Windows | **Update now** downloads, shows the installer's progress and reopens the app. |
-| macOS | **Download update** fetches the disk image for your Mac; install it as above. |
+| macOS | **Update now** downloads, checks and swaps the app, then reopens it. |
 
 The **Updates** tab shows the check button, the result and the progress in one place, with a dot on the
 tab when a newer version exists. **What's new** lists recent releases; choose one to read its notes.
@@ -140,6 +157,11 @@ Auto-quiet uses a small helper in `native/`, built automatically by these comman
 compiler included in Windows, or with Xcode's command line tools on a Mac.
 
 `npm run icons` redraws the icons and installer pictures from `scripts/make-icons.js`.
+
+## Website
+
+The site in [`website/`](website) lets people try the switches in a browser. Changes to it do not
+create a release.
 
 ## Support
 

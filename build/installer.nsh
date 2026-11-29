@@ -16,7 +16,7 @@
 !macroend
 
 !macro customPageAfterChangeDir
-  !define MUI_PAGE_HEADER_TEXT "Getting your keycaps ready"
+  !define MUI_PAGE_HEADER_TEXT "Getting your switches ready"
   !define MUI_PAGE_HEADER_SUBTEXT "This only takes a moment."
 !macroend
 
@@ -46,7 +46,7 @@
 
   !define MUI_PAGE_CUSTOMFUNCTION_PRE finishPre
   !define MUI_FINISHPAGE_TITLE "All set!"
-  !define MUI_FINISHPAGE_TEXT "Mech Click is installed. Look for the keycap near the clock, then start typing."
+  !define MUI_FINISHPAGE_TEXT "Mech Click is installed. Look for the yellow M near the clock, then start typing."
   !define MUI_FINISHPAGE_RUN
   !define MUI_FINISHPAGE_RUN_TEXT "Open Mech Click"
   !define MUI_FINISHPAGE_RUN_FUNCTION StartApp

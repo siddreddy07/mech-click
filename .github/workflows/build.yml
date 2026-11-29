@@ -6,10 +6,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**']
+    paths-ignore: ['**.md', 'docs/**', 'website/**'] # the website deploys on its own
+  # A pull request builds and checks both apps without publishing anything.
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'website/**']
 
 concurrency:
-  group: release
+  group: release-${{ github.ref }}
 
 jobs:
   version:
@@ -45,9 +48,49 @@ jobs:
       - run: npm test
         timeout-minutes: 5
         continue-on-error: true # hosted runners may lack audio or input devices
+      # The same certificate every release, so Macs keep the Accessibility permission.
+      - name: Load the Mac signing certificate
+        if: runner.os == 'macOS'
+        env:
+          MAC_CERT_P12: ${{ secrets.MAC_CERT_P12 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          if [ -z "$MAC_CERT_P12" ]; then
+            echo "::warning::No MAC_CERT_P12 secret, so the Mac app is signed ad hoc."
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          unlock=$(openssl rand -hex 16)
+          security create-keychain -p "$unlock" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$unlock" "$keychain"
+          echo "$MAC_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MAC_CERT_PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$unlock" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$(security find-identity -p codesigning "$keychain" | awk '$1 ~ /^[0-9]+\)$/ { print $2; exit }')
+          [ -n "$identity" ] || { echo "::error::The certificate holds no signing identity."; exit 1; }
+          echo "MAC_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
       - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Runs install.sh on both disk images; a build that cannot be installed is not published.
+      - name: Install the Mac app the way users do
+        if: runner.os == 'macOS'
+        run: |
+          for dmg in dist/*.dmg; do
+            target="$RUNNER_TEMP/$(basename "$dmg" .dmg)"
+            sum=$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
+            /bin/bash install.sh --dmg "$dmg" --sha256 "$sum" --dest "$target" --no-open
+            # Again over the first copy, as an update does.
+            /bin/bash install.sh --dmg "$dmg" --sha256 "$sum" --dest "$target" --no-open
+            codesign --verify --deep --strict --verbose=2 "$target/Mech Click.app"
+            codesign -d -r- "$target/Mech Click.app"
+            test -f "$target/Mech Click.app/Contents/Resources/install.sh"
+            if xattr -r "$target/Mech Click.app" | grep com.apple.quarantine; then exit 1; fi
+            test "$(ls -A "$target")" = "Mech Click.app"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: MechClick-${{ matrix.name }}
@@ -59,6 +102,7 @@ jobs:
           if-no-files-found: error
 
   release:
+    if: github.event_name != 'pull_request'
     needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
@@ -77,6 +121,7 @@ jobs:
           previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
           git log --no-merges --pretty='- %s%n%b' ${previous:+"$previous..HEAD"} | grep '^- ' | grep -v '\[skip ci\]' > notes.md || true
           [ -s notes.md ] || echo '- Small fixes and a fresh build' > notes.md
+          (cd out && sha256sum -- *.dmg *.exe > SHA256SUMS) # install.sh checks downloads against this
           gh release create "v$VERSION" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Mech Click $VERSION" --notes-file notes.md --latest
         env:
           GH_TOKEN: ${{ github.token }}

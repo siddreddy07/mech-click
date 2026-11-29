@@ -2,11 +2,12 @@
 // Updates come from the GitHub releases of this repository, checked once a day.
 // Nothing is downloaded or installed until the user asks for it, and asking always
 // looks up the newest release again, so an older one that was shown earlier is
-// never installed. Windows installs by itself; macOS only allows that for apps
-// signed with an Apple certificate, so there the app opens the download page.
+// never installed. Windows uses its installer; macOS uses mac-install.js, and falls
+// back to opening the download when the app is somewhere it cannot replace itself.
 const { app, net, shell, powerMonitor, Notification } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const mac = require('./mac-install');
 
 const REPO = 'siddreddy07/mech-click';
 
@@ -20,12 +21,14 @@ function compare(a, b) {
   return 0;
 }
 
-// The disk image for this Mac, or '' when the release has none.
+// The disk image for this Mac, or null when the release has none.
 function macDownload(release) {
   const arch = process.arch === 'arm64' || app.runningUnderARM64Translation ? 'arm64' : 'x64';
   const asset = (release.assets || []).find((a) => String(a.name).endsWith(`-${arch}.dmg`));
   const url = String((asset && asset.browser_download_url) || '');
-  return url.startsWith(`https://github.com/${REPO}/`) ? url : '';
+  if (!url.startsWith(`https://github.com/${REPO}/`)) return null;
+  const digest = /^sha256:([0-9a-f]{64})$/.exec(asset.digest || '');
+  return { url, name: asset.name, size: asset.size, sha256: digest ? digest[1] : '' };
 }
 
 const day = (date = new Date()) => `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
@@ -42,7 +45,7 @@ function createUpdater(onChange, onOpen) {
   let info = { state: 'idle', version: '', percent: 0, failed: false, opened: false };
   let windows = null;
   let latest = ''; // newer version found by the most recent successful check
-  let download = ''; // the Mac disk image for that version
+  let download = null; // the Mac disk image for that version
   let announced = '';
   let busy = false;
 
@@ -106,7 +109,7 @@ function createUpdater(onChange, onOpen) {
       });
       // 404 means there is no release.
       if (!response.ok && response.status !== 404) throw new Error(`GitHub answered ${response.status}`);
-      download = '';
+      download = null;
       if (response.ok) {
         const release = await response.json();
         found = String(release.tag_name || '').replace(/^v/, '');
@@ -148,7 +151,17 @@ function createUpdater(onChange, onOpen) {
     await refresh();
     if (!latest) return; // the release was withdrawn
     if (!windows) {
-      await shell.openExternal(download || `https://github.com/${REPO}/releases/latest`);
+      if (download && download.sha256 && mac.canInstall()) {
+        set('downloading');
+        const dmg = await mac.download(download, (percent) => set('downloading', { percent }));
+        set('installing');
+        // Leave the message on screen for a moment before the app closes.
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        await mac.start(dmg, download.sha256);
+        app.quit();
+        return;
+      }
+      await shell.openExternal((download && download.url) || `https://github.com/${REPO}/releases/latest`);
       set('available', { opened: true });
       return;
     }

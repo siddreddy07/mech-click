@@ -53,7 +53,7 @@
       for (const s of group) {
         const button = element('button');
         button.dataset.value = s.id;
-        // The key takes its colours from the switch's stem.
+        // Each button carries the colour of its switch.
         button.style.setProperty('--switch', s.color);
         button.append(element('i'), s.name);
         button.addEventListener('click', () => {
@@ -98,7 +98,7 @@
       title = `Version ${version} is ready`;
       text = failed ? 'That did not work. Check your connection and try again.'
         : `You have ${state.version}. Nothing downloads until you choose.`;
-      button = mac ? 'Download update' : 'Update now';
+      button = 'Update now';
     } else if (kind === 'current') {
       title = 'You are up to date';
       text = `Version ${state.version} is the newest one.`;
@@ -209,7 +209,6 @@
     $('#coffee').hidden = !state.support;
     $('#support').disabled = state.support === 'preview';
     if (state.support === 'preview') $('#supportText').textContent = 'Preview only: add your link to switch it on.';
-    $('#face').src = `../../assets/icon-${settings.enabled ? 'on' : 'off'}.png`;
     $('#power').setAttribute('aria-pressed', settings.enabled);
     let status_ = 'Awake and clicking';
     if (!settings.enabled) status_ = 'Sleeping (sound off)';
@@ -223,7 +222,11 @@
     for (const input of all('input[data-key]')) {
       const value = settings[input.dataset.key];
       if (input.type === 'checkbox') input.checked = value;
-      else input.value = value;
+      else {
+        input.value = value;
+        // The filled part of the track is painted from this.
+        input.style.setProperty('--fill', (value - input.min) / (input.max - input.min));
+      }
     }
     for (const out of all('output[data-for]')) {
       out.textContent = FORMAT[out.dataset.for](settings[out.dataset.for]);
