@@ -8,12 +8,28 @@ import { LINKS } from "@/lib/site"
 
 const MAC_COMMAND = "curl -fsSL https://raw.githubusercontent.com/siddreddy07/mech-click/main/install.sh | bash"
 
+// One copy a visit counts as a download.
+let counted = false
+function countCopy() {
+  if (counted) return
+  counted = true
+  fetch("/api/copy", { method: "POST", keepalive: true }).catch(() => {})
+}
+
 function Command({ text }: { text: string }) {
   const [done, setDone] = React.useState(false)
   return (
     <div className="command">
       <code>{text}</code>
-      <button type="button" onClick={() => navigator.clipboard?.writeText(text).then(() => setDone(true))}>
+      <button
+        type="button"
+        onClick={() =>
+          navigator.clipboard?.writeText(text).then(() => {
+            setDone(true)
+            countCopy()
+          })
+        }
+      >
         {done ? "Copied" : "Copy command"}
       </button>
     </div>
@@ -31,7 +47,7 @@ function steps(system: System, downloads: Downloads): Step[] {
         body: (
           <>
             <p>No administrator rights are needed.</p>
-            <a className="btn btn-main" href={downloads.windows}>Download for Windows</a>
+            <a className="btn btn-main" href={downloads.windows} rel="nofollow">Download for Windows</a>
           </>
         ),
       },
@@ -61,8 +77,8 @@ function steps(system: System, downloads: Downloads): Step[] {
         <>
           <p>Drag the app to Applications, open it once, then choose Open Anyway under Privacy &amp; Security.</p>
           <div className="mini">
-            <a href={downloads.macArm}>Apple silicon download</a>
-            <a href={downloads.macIntel}>Intel download</a>
+            <a href={downloads.macArm} rel="nofollow">Apple silicon download</a>
+            <a href={downloads.macIntel} rel="nofollow">Intel download</a>
           </div>
         </>
       ),

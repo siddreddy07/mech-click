@@ -285,6 +285,9 @@ main > section:focus, .end:focus { outline: none; }
 .word span button:nth-child(even) { rotate: 5deg; background-color: var(--mint); }
 .word button:hover { translate: 0 -8px; }
 .word button:active { translate: 0 3px; box-shadow: 0 1px 0 var(--plum); }
+.counts { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 36px; }
+.counts li { padding: 8px 18px; background: #fff; border: 3px solid var(--plum); border-radius: 999px; box-shadow: 0 4px 0 var(--plum); font-weight: 700; }
+.counts b { font-family: var(--font-display), sans-serif; font-size: 1.25rem; }
 .end .fine { margin-top: 36px; padding-top: 18px; border-top: 3px solid var(--plum); font-weight: 600; }
 
 /* The phone's own dropdown, drawn by shadcn. */
@@ -399,6 +402,7 @@ main > section:focus, .end:focus { outline: none; }
   .end nav { gap: 0 20px; }
   .word { margin-top: 34px; }
   .word button { width: 8.4vw; font-size: 5.4vw; border-width: 2px; }
+  .counts { gap: 10px; margin-top: 24px; }
   .end .fine { margin-top: 24px; }
 }
 @media (max-width: 900px), (pointer: coarse) and (max-width: 1366px) {

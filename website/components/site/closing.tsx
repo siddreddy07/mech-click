@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { Bug, Coffee, Lightbulb } from "lucide-react"
 import * as React from "react"
 
+import { SiteCounts } from "@/components/site/counts"
 import { DownloadButton } from "@/components/site/download"
 import { Jump } from "@/components/site/jump"
 import { useSound } from "@/components/site/sound"
@@ -77,6 +78,7 @@ export function Closing({ downloads }: { downloads: Downloads }) {
             </span>
           ))}
         </div>
+        <SiteCounts />
         <p className="fine">
           Switch recordings from <a href={LINKS.kbsim}>kbsim</a> by Thomas Lai (MIT). Switch names belong to their makers. © 2026 N Siddharth Reddy.
         </p>

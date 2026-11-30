@@ -31,7 +31,7 @@ export function DownloadButton({ downloads }: { downloads: Downloads }) {
       </Jump>
     )
   return (
-    <a className="btn btn-main" href={target.href}>
+    <a className="btn btn-main" href={target.href} rel="nofollow">
       {target.text}
     </a>
   )

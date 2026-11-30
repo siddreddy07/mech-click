@@ -12,7 +12,9 @@ import { getReleases } from "@/lib/releases"
 import { LINKS } from "@/lib/site"
 
 export default async function Page() {
-  const { downloads, releases } = await getReleases()
+  const { downloads: files, releases } = await getReleases()
+  // The buttons go through this site, so each download is counted.
+  const downloads = { version: files.version, windows: "/download/windows", macArm: "/download/mac-arm", macIntel: "/download/mac-intel" }
   return (
     <SoundProvider>
       <CleanAddress />
