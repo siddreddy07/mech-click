@@ -6,13 +6,13 @@ import { CleanAddress, Jump } from "@/components/site/jump"
 import { News } from "@/components/site/news"
 import { Quiet } from "@/components/site/quiet"
 import { SoundProvider } from "@/components/site/sound"
+import { StarLink } from "@/components/site/stars"
 import { Switches } from "@/components/site/switches"
 import { Tune } from "@/components/site/tune"
-import { getReleases } from "@/lib/releases"
-import { LINKS } from "@/lib/site"
+import { getReleases, getStars } from "@/lib/releases"
 
 export default async function Page() {
-  const { downloads: files, releases } = await getReleases()
+  const [{ downloads: files, releases }, stars] = await Promise.all([getReleases(), getStars()])
   // The buttons go through this site, so each download is counted.
   const downloads = { version: files.version, windows: "/download/windows", macArm: "/download/mac-arm", macIntel: "/download/mac-intel" }
   return (
@@ -34,7 +34,7 @@ export default async function Page() {
             <Jump to="faq">Questions</Jump>
             <Jump to="contact">Contact</Jump>
           </nav>
-          <a className="btn btn-plain" href={LINKS.repo}>GitHub</a>
+          <StarLink stars={stars} label="GitHub" className="btn-plain" />
         </div>
       </header>
       <main id="main">
@@ -46,7 +46,7 @@ export default async function Page() {
         <News releases={releases} />
         <Faq />
       </main>
-      <Closing downloads={downloads} />
+      <Closing downloads={downloads} stars={stars} />
     </SoundProvider>
   )
 }

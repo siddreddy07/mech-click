@@ -12,6 +12,22 @@ type Api = {
   assets: { name: string; browser_download_url: string }[]
 }
 
+// The repository's stars, refreshed every ten minutes. Null when GitHub cannot say.
+export async function getStars(): Promise<number | null> {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${REPO}`, {
+      headers: { Accept: "application/vnd.github+json" },
+      next: { revalidate: 600 },
+    })
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`)
+    const { stargazers_count: stars } = (await response.json()) as { stargazers_count?: unknown }
+    return typeof stars === "number" ? stars : null
+  } catch (error) {
+    console.warn("Could not read the stars:", error)
+    return null
+  }
+}
+
 // Read from GitHub, refreshed hourly. Without it the links go to the release page.
 export async function getReleases(): Promise<{ downloads: Downloads; releases: Release[] }> {
   const downloads = { version: "", windows: LINKS.latest, macArm: LINKS.latest, macIntel: LINKS.latest }

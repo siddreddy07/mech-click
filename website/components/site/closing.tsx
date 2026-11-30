@@ -10,6 +10,8 @@ import { SiteCounts } from "@/components/site/counts"
 import { DownloadButton } from "@/components/site/download"
 import { Jump } from "@/components/site/jump"
 import { useSound } from "@/components/site/sound"
+import { StarLink } from "@/components/site/stars"
+import { Tumble } from "@/components/site/tumble"
 import type { Downloads } from "@/lib/releases"
 import { LINKS } from "@/lib/site"
 
@@ -21,7 +23,7 @@ const WAYS = [
   { href: LINKS.coffee, icon: Coffee, title: "Buy me a coffee", text: "Mech Click is free. A coffee helps keep it going." },
 ]
 
-export function Closing({ downloads }: { downloads: Downloads }) {
+export function Closing({ downloads, stars }: { downloads: Downloads; stars: number | null }) {
   const root = React.useRef<HTMLElement>(null)
   const { tap } = useSound()
 
@@ -58,6 +60,18 @@ export function Closing({ downloads }: { downloads: Downloads }) {
             </li>
           ))}
         </ul>
+        <div className="maker">
+          <Tumble mood="happy" className="maker-m" />
+          <div>
+            <p>Made by</p>
+            <h3>N Siddharth Reddy</h3>
+            <p>Mech Click is free and open source. A star on GitHub helps other people find it.</p>
+          </div>
+          <div className="maker-links">
+            <StarLink stars={stars} label="Star on GitHub" className="btn-main" />
+            <a className="btn btn-plain" href={LINKS.maker}>My GitHub profile</a>
+          </div>
+        </div>
         <div className="close">
           <DownloadButton downloads={downloads} />
           <nav aria-label="Footer">

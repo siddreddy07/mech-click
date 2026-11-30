@@ -274,6 +274,17 @@ main > section:focus, .end:focus { outline: none; }
 .ways svg { width: 34px; height: 34px; }
 .ways b { font: 700 1.5rem/1.1 var(--font-display), sans-serif; }
 .ways span { font-weight: 600; }
+.maker { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px 32px; margin-top: 44px; padding: 28px 32px; background: var(--plum); color: #fff; border-radius: 32px; box-shadow: 0 8px 0 var(--wine); }
+.maker-m { width: 112px; }
+.maker h3 { margin-block: 2px 8px; font-size: clamp(1.8rem, 3.4vw, 2.8rem); line-height: 1.1; color: var(--yellow); }
+.maker p { font-weight: 700; }
+.maker-links { display: grid; gap: 16px; }
+.maker .btn { box-shadow: 0 5px 0 var(--pink); }
+.maker .btn:hover { box-shadow: 0 7px 0 var(--pink); }
+.maker .btn:active { box-shadow: 0 1px 0 var(--pink); }
+.star svg { flex: none; width: 20px; height: 20px; fill: var(--yellow); }
+.star.btn-main svg { fill: #fff; }
+.star b { min-width: 2em; padding: 1px 9px; border-radius: 999px; background: var(--plum); color: #fff; }
 .close { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px; margin-top: 44px; }
 .end nav { display: flex; flex-wrap: wrap; gap: 0 28px; font-weight: 800; }
 .end nav button, .end nav a { background-image: linear-gradient(#fff 0 0); }
@@ -398,6 +409,11 @@ main > section:focus, .end:focus { outline: none; }
   .ways svg { grid-row: span 2; align-self: center; width: 28px; height: 28px; }
   .ways b { font-size: 1.2rem; }
   .ways span { font-size: .92rem; }
+  .maker { grid-template-columns: auto minmax(0, 1fr); gap: 14px; margin-top: 22px; padding: 18px 16px; border-radius: 22px; box-shadow: 0 5px 0 var(--wine); max-width: 640px; }
+  .maker-m { width: 64px; }
+  .maker h3 { margin-block: 0 4px; font-size: clamp(1.35rem, 6vw, 2rem); }
+  .maker p { font-size: .92rem; }
+  .maker-links { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
   .close { margin-top: 24px; gap: 14px; }
   .end nav { gap: 0 20px; }
   .word { margin-top: 34px; }
@@ -439,10 +455,17 @@ main > section:focus, .end:focus { outline: none; }
   .hero-words .phone-try p { font-size: .88rem; margin: 0; }
 }
 @media (max-width: 640px) {
+  .nav .star { gap: 6px; padding-inline: 14px; }
   .hero { min-height: 640px; }
   h1 { font-size: clamp(2.1rem, 10.5vw, 3rem); }
   .hero-words > p { font-size: 1.05rem; }
   .actions .btn { flex: 1 1 100%; }
+}
+
+/* The narrowest phones: the header shows the star and its count only. */
+@media (max-width: 360px) {
+  .nav .star-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .maker-m { width: 48px; }
 }
 
 /* Phones and tablets get a much softer pink at the top. */

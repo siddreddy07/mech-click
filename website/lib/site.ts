@@ -7,6 +7,7 @@ export const LINKS = {
   issues: `https://github.com/${REPO}/issues`,
   newIssue: `https://github.com/${REPO}/issues/new`,
   license: `https://github.com/${REPO}/blob/main/LICENSE`,
+  maker: `https://github.com/${REPO.split("/")[0]}`,
   coffee: "https://buymeacoffee.com/siddharthreddy",
   kbsim: "https://github.com/tplai/kbsim",
 }
