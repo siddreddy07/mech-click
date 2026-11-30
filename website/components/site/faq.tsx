@@ -9,7 +9,7 @@ import { LINKS } from "@/lib/site"
 const QUESTIONS: [string, string, React.ReactNode][] = [
   ["Price", "Is Mech Click free?", <>Yes. It is free and open source under the <a href={LINKS.license}>MIT license</a>. The sound recordings keep their own licenses.</>],
   ["App privacy", "Does it record what I type?", "No. It reads which key moved to pick a sound and its left or right position. Nothing you type is saved or sent."],
-  ["Site privacy", "Does this website record what I type?", "No. This page plays sounds in your browser, and what you type never leaves it. It counts download clicks, and counts visitors using a random number saved in your browser."],
+  ["Site privacy", "Does this website record what I type?", "No. This page plays sounds in your browser, and what you type never leaves it. It counts each browser once as a visitor, and once if it downloads, using a cookie that only says it was counted."],
   ["Warnings", "Why does my computer warn me about it?", "The app has no paid developer certificate. On Windows choose More info, then Run anyway. On a Mac use the Terminal command in the install steps, or choose Open Anyway under Privacy and Security."],
   ["Games", "Does it work in games and other apps?", "It plays as you type in other apps. Some programs run with administrator rights or block key listening, and those stay silent."],
   ["Videos", "Can it stay quiet during videos?", "Yes. Turn on Auto-quiet in the app's settings. It works on Windows and on macOS 14.2 or newer."],

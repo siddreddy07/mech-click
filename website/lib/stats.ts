@@ -1,7 +1,6 @@
 import { Redis } from "@upstash/redis"
 
 export type Counts = { downloads: number; visitors: number }
-export type Source = "windows" | "mac-arm" | "mac-intel" | "mac-command"
 
 // Vercel names the variables either way. Without them nothing is counted or shown.
 const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL
@@ -9,16 +8,11 @@ const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TO
 const redis = url && token ? new Redis({ url, token, retry: false, signal: () => AbortSignal.timeout(2000) }) : null
 
 // Only the live site adds to the real counts; local runs and previews keep their own.
+// "mc" is short for Mech Click. Each key holds one plain number.
 const space = process.env.VERCEL_ENV === "production" ? "mc:live" : "mc:test"
-const DOWNLOADS = `${space}:downloads` // hash: one number for each source
-const VISITORS = `${space}:visitors` // HyperLogLog: unique browsers, about 1% error
+const KEYS = { visitor: `${space}:visitors`, download: `${space}:downloaders` }
 
 const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|curl|wget|python|monitor/i
-
-export function isBot(request: Request) {
-  const agent = request.headers.get("user-agent")
-  return !agent || BOTS.test(agent)
-}
 
 // Turns away posts sent from other websites.
 export function sameSite(request: Request) {
@@ -26,25 +20,29 @@ export function sameSite(request: Request) {
   return !!origin && URL.parse(origin)?.host === request.headers.get("host")
 }
 
+// Adds 1 unless this browser has been counted or is a bot. The returned headers
+// leave a cookie that only says "counted", so the browser is not added again.
 // Counting never gets in a visitor's way: a failure is logged and passed over.
-export async function countDownload(source: Source) {
+export async function countOnce(request: Request, kind: keyof typeof KEYS) {
+  const headers = new Headers({ "Cache-Control": "no-store" })
+  const cookie = `mc-${kind}=1`
+  const agent = request.headers.get("user-agent")
+  const counted = request.headers.get("cookie")?.split("; ").includes(cookie)
+  if (!redis || counted || !agent || BOTS.test(agent)) return headers
   try {
-    await redis?.hincrby(DOWNLOADS, source, 1)
+    await redis.incr(KEYS[kind])
+    headers.set("Set-Cookie", `${cookie}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax`)
   } catch (error) {
-    console.warn("Could not count the download:", error)
+    console.warn(`Could not count the ${kind}:`, error)
   }
+  return headers
 }
 
-export async function countVisitor(id: string | null): Promise<Counts | null> {
+export async function readCounts(): Promise<Counts | null> {
   if (!redis) return null
   try {
-    if (id) await redis.pfadd(VISITORS, id)
-    const [visitors, bySource] = await Promise.all([
-      redis.pfcount(VISITORS),
-      redis.hgetall<Record<Source, number>>(DOWNLOADS),
-    ])
-    const downloads = Object.values(bySource ?? {}).reduce((sum, n) => sum + Number(n), 0)
-    return { downloads, visitors }
+    const [visitors, downloads] = await redis.mget<(number | null)[]>(KEYS.visitor, KEYS.download)
+    return { visitors: Number(visitors ?? 0), downloads: Number(downloads ?? 0) }
   } catch (error) {
     console.warn("Could not read the counts:", error)
     return null

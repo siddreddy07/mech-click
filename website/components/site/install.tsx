@@ -8,11 +8,8 @@ import { LINKS } from "@/lib/site"
 
 const MAC_COMMAND = "curl -fsSL https://raw.githubusercontent.com/siddreddy07/mech-click/main/install.sh | bash"
 
-// One copy a visit counts as a download.
-let counted = false
+// Copying the command counts as a download.
 function countCopy() {
-  if (counted) return
-  counted = true
   fetch("/api/copy", { method: "POST", keepalive: true }).catch(() => {})
 }
 
